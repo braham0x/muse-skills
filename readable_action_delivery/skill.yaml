@@ -1,0 +1,21 @@
+name: readable_action_delivery
+title: Readable Action Delivery
+description: Deliver anything the user must act on in plain copyable text, ask a decision question on its own instead of burying it in a long report, recover from a failed format without repeating it when rich messages may not display, and deliver files as PNG or JPEG in a Drive copy the user can open.
+category: Communication
+include_in_prompt: true
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:3af4c541-4fec-46c9-b377-8bf9e01eb0bc
+  - message:9ffeb739-7293-4266-970c-1ca4b67520d1
+  - assistant-msg-6d98d433-23be-1db9-bf71-eb70dbd40481
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: In the 30 day window, sampled files delivered for the user to open are PNG or JPEG in a Drive copy the user can reach, never a sandbox-only link or webp by default, and no delivery needs a second round trip to fix format or access. If no qualifying delivery occurs, the result is inconclusive rather than a pass.
+    window_days: 30
+  needs_review: false
+  rationale: 'WHAT keeps failing: on 2026-11-25 the 256 stickman images were first delivered as a sandbox folder link the user could not access (message:3af4c541-4fec-46c9-b377-8bf9e01eb0bc, ''cant access the folders''), then as webp files the user could not use (message:9ffeb739-7293-4266-970c-1ca4b67520d1, ''why are those inmags in webpg and not png or jpeg''), each costing a round trip before a Drive zip and then a PNG zip reached the user. WHY this change addresses it: readable_action_delivery governs delivery but names no concrete file format or place, and the system file-hosting skill treats a chat or Library link as enough when only the user needs the file, so a new section defaulting files the user must open to PNG or JPEG in a Google Drive copy changes the first delivery instead of relying on recovery after the user reports a failure. Other signals were rejected: the 57 terminal tool failures carry no error detail or fixable mechanism, the repeated handoff suppressions are policy cadence with no user-facing failure, the watcher restarts are already covered by durable_background_work, and frame verification worked for clips 17 to 19.'
+  review_after: 2026-12-25T17:24:25.152888+00:00
+  reviewed_at: 2026-11-25T17:24:25.152888+00:00
+  run_id: sirun_a41c52076dca4b2b80c82254ec6d5f4e

@@ -1,0 +1,24 @@
+name: verify_video_frames_before_posting
+title: Verify Video Content From Frames
+description: Verify what a cut video actually shows from sampled frames before describing, queueing, or posting it as specific visual content.
+category: Media
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:78f11101
+  - assistant-msg-ee0e3ae9
+  - message:ac960047
+  - assistant-msg-52054639
+  - message:f67c10cc
+  - ~/MEMORY.md
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: In the 30 day window, sampled cut videos described, queued, or posted as specific visual content are frame-verified first, none is asserted as gameplay or other visual content from transcript or audio alone, and no rejected or inconclusive clip reaches the queue or a post. If no qualifying clip occurs in the window, the result is inconclusive rather than a pass.
+    window_days: 30
+  needs_review: false
+  rationale: 'On 2026-11-22 the user asked in message:78f11101 whether the posted clips were GTA 6 gameplay, and assistant-msg-ee0e3ae9 answered that they were real GTA 6 gameplay. That was false. On 2026-11-23 message:ac960047 the user corrected that the clips are not GTA 6 and show someone in the gym, and assistant-msg-52054639 admitted all 6 clips are Dom in the gym because the pipeline picked moments by audio only and never looked at the picture. MEMORY.md records the same quality failure, the cause as transcript and audio only with no visual check, gameplay starting at 28240s, and the repair cutting 3 new clips from the gameplay region with frame verification. Skill search found no covering skill: transcribe-recordings teaches audio transcription only and social-publishing teaches approval and posting with no frame check. The new skill makes frame sampling the gate before describing, queueing, or posting a clip as specific visual content, and requires prompt correction when a claim is wrong. Other signals were rejected: the 50 subagent and tool failures are mostly generic exec, edit, and browser_open failures with no detail or fixable mechanism, the Instagram cron pause needs a user-only action, and the 8 repeated handoff suppression hypotheses are policy cadence with no user-facing failure.'
+  review_after: 2026-12-23T17:29:01.397765+00:00
+  reviewed_at: 2026-11-23T17:29:01.397765+00:00
+  run_id: sirun_8c87bc2cad264e43bd51462dfee327d9

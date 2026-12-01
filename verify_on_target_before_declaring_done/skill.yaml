@@ -1,0 +1,28 @@
+name: verify_on_target_before_declaring_done
+title: Verify On The Target Side Before Declaring Done
+description: Check a delivery, bot, or build on the destination the user will actually use before you call it done.
+category: Work and knowledge
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - assistant-msg-8270d8e8
+  - message:27935dc2
+  - assistant-msg-c2a8b0cd
+  - assistant-msg-3ed3d4f7
+  - assistant-msg-d542278a
+  - message:82f329e8
+  - assistant-msg-a4d0ce6d
+  - assistant-msg-90cbe4ed
+  - message:dc247959
+  - assistant-msg-9dc92c0d
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: In the 30 day window, sampled deliveries, bots, and builds declared done are verified on the target side first, none is declared done from a builder side check alone, and no declared done item needs a same day rebuild after the user reports it does not work on their side. If no qualifying item occurs in the window, the result is inconclusive rather than a pass.
+    window_days: 30
+  needs_review: false
+  rationale: 'On 2026-11-30 two items were declared done from the builder side and failed on the target side the same day: a single zip of 44 Claude skills failed the user''s upload because Claude takes one skill per upload, and the Telegram bot was declared live while the user''s chat was not whitelisted so /start went unanswered. A third instance assumed no Gemini key existed when the user had already given one. No existing skill requires checking destination limits, the exact user side, or existing credentials before declaring done, while the Square repeat failure is already covered by durable_background_work inside its measurement window to 2026-12-26 and is therefore not re-proposed.'
+  review_after: 2026-12-30T17:56:10.343973+00:00
+  reviewed_at: 2026-11-30T17:56:10.343973+00:00
+  run_id: sirun_daac0e1fabff47a185a8e86fa4ec617e

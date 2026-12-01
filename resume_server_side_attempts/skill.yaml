@@ -1,0 +1,22 @@
+name: resume_server_side_attempts
+title: Resume Server-Side Attempts
+description: Reconcile an interrupted multi-stage server attempt against server state before you retry or recreate it.
+category: Work and knowledge
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  needs_review: false
+  evidence_handles:
+  - message:d1865059
+  - message:c13f1c76
+  - unsolvable-watcher-watchdog
+  - ~/MEMORY.md
+  measurement:
+    proxy_metric_id: live_window_attempt_success_rate
+    success_criterion: In the 14 day window, every interrupted multi-stage server attempt that loses a reply is reconciled against server state before any retry or recreate, no test run touches production state, and at least one resumed attempt completes through the resume path or the window is judged inconclusive when no qualifying attempt occurs.
+    window_days: 14
+  rationale: 'Six short live windows (2077200 to 2077205) were lost in about a day to distinct mechanisms the existing skills do not cover: the watcher checked a field the site never sends, a restart hid a window from a 30 minute checker, a dropped connection left a server-side attempt running with an unfetchable puzzle, two windows died on lost submit replies after the answer was accepted, and a test run overwrote the production record of tried windows. durable_background_work covers only checkpointing and liveness checks, and skill_search found no skill teaching lost-reply reconciliation, live-field verification, or test and production state separation. The new skill codifies those mechanisms, labels the resume path as mock tested until a live attempt completes through it, and states plainly that a machine outage gap cannot be closed from inside the machine. Other signals were rejected: the memory recurring failure and handoff suppression counts are deterministic hypotheses with no new raw mechanism, the generic edit and exec tool failures and the baw sign-in cron pauses carry no fixable mechanism and are user-action gated, and the BAGENT and SPEC $LAB work was handled well with no failure to fix.'
+  review_after: 2026-11-29T17:20:16.314882+00:00
+  reviewed_at: 2026-11-15T17:20:16.314882+00:00
+  run_id: sirun_68aa800a6c3845e1b1818fc404d657e3

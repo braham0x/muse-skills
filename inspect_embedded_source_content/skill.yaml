@@ -1,0 +1,21 @@
+name: inspect_embedded_source_content
+title: Inspect Embedded Source Content
+description: Open every embedded and hidden part of a source file and verify its main character and references before generating from it.
+category: Creation
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - 75adb29c-63b7-430a-a9f0-f44c59b671ee
+  - assistant-msg-3d358d7a-72a5-4c7a-96d8-a88d717f111f
+  - assistant-msg-bb31ad29-1170-45a6-b4ff-bd9f9f806ccf
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: In the 30 day window, sampled generation work from a source file opens all embedded and hidden images before producing anything, verifies the main character and reference images first, and no generation proceeds from extracted text alone when embedded images exist. If no qualifying work occurs in the window, the result is inconclusive rather than a pass.
+    window_days: 30
+  needs_review: false
+  rationale: On 2026-11-26 the user corrected that the reference image was in the storyboard and the generated images did not use the face (75adb29c-63b7-430a-a9f0-f44c59b671ee). The work found the storyboard held 7 images that were never opened, three of them the narrator in different poses and four overlay graphics (assistant-msg-3d358d7a-72a5-4c7a-96d8-a88d717f111f), and all 256 images were remade with the correct face (assistant-msg-bb31ad29-1170-45a6-b4ff-bd9f9f806ccf). The documents skill teaches extracted text and rendered pages but not opening embedded and hidden images before generating, and verify_video_frames_before_posting covers cut video only, so a distinct new skill is needed for source files.
+  review_after: 2026-12-26T17:23:49.209445+00:00
+  reviewed_at: 2026-11-26T17:23:49.209445+00:00
+  run_id: sirun_2de3756d33cc4e269fb564fb9cfe3ebd

@@ -1,0 +1,23 @@
+name: verify_computed_proofs
+title: Verify Computed Proofs
+description: Verify locally computed proofs against the authoritative contract formula before reporting or submitting them, and resume a search from its verified checkpoint.
+category: Work and knowledge
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - assistant-msg-5641c353
+  - assistant-msg-747dc687
+  - assistant-msg-4de92339
+  - assistant-msg-e352465c
+  - assistant-msg-0ffff353
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: In the 30 day window, sampled locally computed proof batches are checked against the authoritative contract formula before being reported ready or submitted, no batch reported ready later fails that check, and resumed searches start above the last verified checkpoint.
+    window_days: 30
+  needs_review: false
+  rationale: On 2026-11-04 assistant-msg-5641c353 reported that 17 proofs previously reported ready were invalid and discarded because the miner search buffer was not cleared, so nonces passed a local check but failed the contract exact formula. The corrected miner in assistant-msg-747dc687 produced 16 proofs verified against the contract formula, and assistant-msg-4de92339 verified a spare proof, while assistant-msg-0ffff353 and assistant-msg-e352465c show a spare search restarted from zero and re-found the same proofs and a liveness check restarted a superseded miner variant. This skill teaches the missing step of verifying each candidate against the authoritative formula, isolating search runs, and resuming above the verified checkpoint before reporting readiness. It is distinct from durable_background_work, which covers checkpointed resumable jobs and liveness checks only and is inside its measurement window to 2026-12-02, so this is a new complementary skill rather than an update to it. Skill search for proof verification and contract formula verification returned no covering skill. The generic hunter cron failures gave only a work not finished detail with no mechanism, and the repeated handoff suppression candidates are policy cadence artefacts with no user facing failure, so no proposal is made for those.
+  review_after: 2026-12-04T17:20:16.345437+00:00
+  reviewed_at: 2026-11-04T17:20:16.345437+00:00
+  run_id: sirun_9241ffd5710e4c94a32a6b4c32adbefc

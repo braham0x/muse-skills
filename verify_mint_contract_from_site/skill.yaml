@@ -1,0 +1,23 @@
+name: verify_mint_contract_from_site
+title: Verify a Mint Contract from Its Site
+description: Find and verify a mint contract from the mint site code and on-chain state before giving a mint verdict.
+category: Finance
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - assistant-msg-4980b563-6a8e-cb7a-10e5-2ab83d5b5536
+  - assistant-msg-778a0ddd
+  - user-msg-b850a20d
+  - assistant-msg-96d47c19
+  - assistant-msg-a6167dee-4299-441e-b650-14144a67ceb0
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: In the 30 day window, sampled mint contract reviews find contract addresses from site code before a verdict, check domain reputation and token buy and sell tax and payout verification before calling a project legit, and no review calls a project legit on contract verification alone.
+    window_days: 30
+  needs_review: false
+  rationale: 'The Ptah correction on 2026-11-07 (assistant-msg-4980b563-6a8e-cb7a-10e5-2ab83d5b5536) reversed an earlier legit verdict that rested on contract verification and a mint preview alone, flagging ptah.trade as phishing (Gridinsoft 1 out of 100, Scamadviser trust 0, IPQS report), IAO at about 90 percent buy and sell tax, a fake Ftah contract, and draw payouts never verified. The current managed skill at revision 9da9344b597c5725f069c5a1cea3a4345ccd17d3557ccdef349a22ec93d81b9e covers site code, Sourcify, source functions, totals and refunds, but has no domain reputation, token tax, or payout verification check. The update adds those three checks before a legit verdict, plus asking for a source link or handle for screenshot-only claims after the Earning Accelerator time-order retraction (assistant-msg-a6167dee-4299-441e-b650-14144a67ceb0). Other evidence was rejected as not skill-actionable: wallet-switch cron pauses are single-session baw logins needing the user QR scan, the PEARL Python verification pinning is already covered by verify_computed_proofs and awaits a user yes on a job body, and repeated handoff suppressions are policy cadence, out of scope for this loop.'
+  review_after: 2026-12-07T17:26:09.091466+00:00
+  reviewed_at: 2026-11-07T17:26:09.091466+00:00
+  run_id: sirun_3f264de3f8fe4ec8ad5b9f5ec23f7998
