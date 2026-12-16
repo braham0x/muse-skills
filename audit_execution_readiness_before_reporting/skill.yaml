@@ -1,0 +1,23 @@
+name: audit_execution_readiness_before_reporting
+title: Audit Execution Readiness Before Reporting
+category: Work and knowledge
+description: Audit every blocker between a user authorized execution system and its first real action before reporting progress on it.
+include_in_prompt: true
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:a3c24b9f-6167-41bd-8926-79cd316444c4
+  - message:assistant-msg-01a26bdd-d935-7e25-b42b-e44c52b2750f
+  - message:assistant-msg-01a26bde-c545-7f9d-af37-d0947f1cd10f
+  - message:assistant-msg-7d5c4c98-bc9c-d6b8-91ed-1907e013842e
+  - message:assistant-msg-383ca196-a231-f0e4-d947-833157c86ee6
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: In the 30 day window, sampled status reports on user authorized execution systems are preceded by a readiness trace covering non empty inputs, reachable gates, funding and execution flags, and destination, agent fixable blockers are fixed without asking, paper or shadow tracking is not presented as progress toward a real loop unless the user asked for it, and no user correction repeats the paper instead of real complaint. If no qualifying system is reported on in the window, the result is inconclusive rather than a pass.
+    window_days: 30
+  needs_review: false
+  rationale: On 2026-12-12 the user corrected a proposed shadow ledger in message:a3c24b9f-6167-41bd-8926-79cd316444c4, saying the memecoin desk is supposed to be a money making loop trading real tokens, not paper trails. The assistant then admitted in message:assistant-msg-01a26bdd-d935-7e25-b42b-e44c52b2750f that the real trader was built but unfunded with execution off and that it kept bringing paper reports instead of pushing the step that matters, and in message:assistant-msg-01a26bde-c545-7f9d-af37-d0947f1cd10f that the smart wallet list the design always required was empty from the start, flagged on Dec 7 and Dec 11 but not filled until the correction. Six verified wallets were loaded the same evening in message:assistant-msg-7d5c4c98-bc9c-d6b8-91ed-1907e013842e, yet on 2026-12-13 message:assistant-msg-383ca196-a231-f0e4-d947-833157c86ee6 shows a token that passed the safety checker still skipped because the gate needs 3 of only 6 tracked wallets in the same new token, a quorum that will almost never happen. The mechanism is that status was reported without tracing the full path to the first real action, so an empty input and then an unreachable gate each sat hidden behind quiet runs. This skill is distinct from verify_on_target_before_declaring_done, which checks the destination a delivery lands on, and from durable_background_work, which covers restarts and lost replies. Skill search for readiness audit and paper versus real execution returned no covering skill. The repeated handoff suppression hypotheses are policy cadence artefacts, the Square daily post failures are already covered by durable_background_work inside its measurement window and await user approval for third party code, and the 36 terminal subagent and tool failures carry no mechanism detail, so no proposal is made for those. Eight active learned skills sit below the consolidation trigger.
+  review_after: 2027-01-12T17:21:27.149887+00:00
+  reviewed_at: 2026-12-13T17:21:27.149887+00:00
+  run_id: sirun_e5ec4c284c474109b178ef89f6b447d6

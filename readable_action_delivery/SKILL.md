@@ -52,7 +52,21 @@
 
 - Confirm the answer was received in plain text before you claim the work is set up, and say what is set up and when it runs.
 
-## Recover after a failed format
+## Recover after a failed format or stalled input
+
+- Check memory and the task record for a known blocker on this exact flow before you start or retry it, such as a saved login whose username does not match the account username, an unanswered secure card, or a verification step only the user can finish.
+
+- Do not start a sign-in attempt, and do not tell the user you are signing in, while that known blocker is still unresolved, because repeating a flow already recorded as blocked only reproduces the same failure.
+
+- When the user repeats the instruction anyway, name the unresolved blocker first in plain text, then give the two routes that clear it in that same message.
+
+- Offer a direct self-service route in the same message as any secure card, credential prompt, approval card, or other user-only input when the user can complete the step on the official page themselves, and present the card and that route as parallel choices with what to do after either one.
+
+- Put the official page address itself, or the link the user already received, in plain copyable text on its own line in that message, with the exact username or identifier to use there, so the self-service route is usable even if the card does not display.
+
+- Do not ask the user to paste a password, code, or sensitive reset link into chat.
+
+- Switch to the self-service route as soon as the card stalls, times out, or the user says the wait is too slow, and do not resend the same card or ask the user to wait again before offering it.
 
 - Stop sending the reported format as soon as the user says an image, card, link, or message did not display, and do not send a larger or rehosted version of the same format as the next attempt.
 
@@ -62,11 +76,13 @@
 
 - Check that the user can see the new plain text item before you generate another short lived code, and start a fresh code only after that check passes.
 
+- Confirm completion from the destination state when you can, and ask the user to say when they are done when you cannot verify it yourself.
+
 ## Available connectors
 
 - Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
 
-- If nothing here fits, look on the web for a maintained API or MCP server and set it up with Custom Connectors and MCPs, or build a custom connector.
+- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
 
 ## Alternatives for better results
 

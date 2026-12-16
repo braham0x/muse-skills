@@ -1,673 +1,189 @@
 # DeFi Commands
 
-Query DeFi protocols, investment opportunities, and the user's DeFi positions. Execute DeFi transactions (deposit, redeem, LP, claim).
+Query DeFi protocols, investment opportunities and the user's DeFi positions; execute DeFi transactions (deposit, redeem, LP, claim).
 
-> **Sign-in required**: All DeFi commands require an active Agentic Wallet session. If the user is not signed in, ask them to sign in first (`auth signin`) before running any `defi` command.
+> **Sign-in required**: all `defi` commands need an active Agentic Wallet session. If the user is not signed in, ask them to sign in first (`auth signin`).
 
-> **Preview before executing**: Before running any state-changing command (`deposit`, `redeem`, `lp-add`, `lp-remove`, `claim`), call `defi preview --action <action> ...` with the same parameters first. Show the user the estimated fee, balance changes, and any warnings. Only proceed after the user confirms, unless the user explicitly asks to skip confirmation.
+> **Preview before executing**: before any state-changing command (`deposit`, `redeem`, `lp-add`, `lp-remove`, `claim`), call `defi preview --action <action> ...` with the same parameters, show the estimated fee, balance changes and any warnings, and proceed only after the user confirms — unless the user explicitly asks to skip confirmation.
+
+State-changing commands return `{ "success": true, "data": { "txHash": "0x..." } }` (`redeem` may add `redeemDelayDays`, below).
 
 ## Post-trade verification
 
-After a successful state-changing call (`deposit` / `redeem` / `lp-add` / `lp-remove` / `claim`), backend data is **not** immediately consistent — there is a delay before the change reflects in subsequent reads. Follow these rules when the user asks to verify the result:
+After a successful state-changing call, backend data is not immediately consistent — the change takes time to reflect in reads.
 
-1. **Set expectations on submit.** A returned `txHash` only means the transaction was **submitted** — it may still be pending in the mempool, and it could still fail on-chain (revert, run out of gas, be dropped). Tell the user something like "submitted; not yet confirmed on-chain. Data may take a moment to update, ask any time to check." Do NOT claim the deposit / redeem / claim is complete, and do NOT call any verification query immediately after — it will just show stale data.
+1. **Set expectations on submit.** A returned `txHash` means only that the transaction was submitted; it may still be pending in the mempool and could still fail on-chain (revert, run out of gas, be dropped). Tell the user something like "submitted; not yet confirmed on-chain. Data may take a moment to update, ask any time to check." Do not claim the deposit / redeem / claim is complete, and do not run a verification query immediately — it will show stale data.
+2. **First verification = normal query, no `--refresh`.** When the user asks to check, call `defi position` without `--refresh`; most of the time the data is already updated.
+3. **If still stale**, you may call `defi position --refresh` once. Never chain `--refresh` calls back-to-back: it is server-side rate-limited and refreshes must be spaced at least several minutes apart. This is the only sanctioned exception to the "don't pass `--refresh` by default" rule.
+4. **On `--refresh` rate-limit errors**: do not surface the raw error; fall back to a regular query and present what is available; tell the user data may still be syncing and to retry after a few minutes.
+5. **Never claim "transaction failed" from a stale read.** A `txHash` does not prove on-chain success, and a lagging position query is not evidence of failure. If verification still shows no change, the answer is "syncing — check the block explorer for the tx's on-chain status", not "it failed".
 
-2. **First verification = normal query, no `--refresh`.** When the user asks to check, call `defi position` without `--refresh`. Most of the time data is already updated.
+## Display rules (all `defi` commands)
 
-3. **If the data still doesn't look updated** after the normal query, you MAY call `defi position --refresh` once. Do NOT chain multiple `--refresh` calls back-to-back — `--refresh` is **server-side rate-limited**, and refreshes should be spaced **at least several minutes apart**. This is the only sanctioned exception to the "don't pass `--refresh` by default" rule.
+Format the fields below to exactly 2 decimal places (round half-up). Do not drop trailing zeros, switch to scientific notation, or omit the unit.
 
-4. **On rate-limit errors** from `--refresh`:
-   - Do NOT surface the raw error to the user.
-   - Fall back to a regular query (no `--refresh`) and present whatever data is available.
-   - Tell the user data may still be syncing and to retry **after a few minutes**.
+| Field kind | Examples in JSON | Render as |
+|---|---|---|
+| APY / APR (pre-formatted) | `apyDisplay: "4.32%"`, `"212.00%"` | quote `apyDisplay` verbatim |
+| TVL (USD) | `tvl: "1187356864"`, `"2851031.25"` | `$1,187,356,864.00`, `$2,851,031.25` |
+| USD values | `tokenValue`, `protocolTotalValue`, `deFiTotalValue`, `fdv`, `valueUsd` | `$57.40`, `$1,807.99` |
+| Health factor | `healthRate: "1.85"` | `1.85` |
+| Ratios / shares (0–1) | `ratio: "0.5"` | `50.00%` |
+| Slippage (basis points) | `slippageBps: "100"` | `1.00%` |
 
-5. **Never claim "transaction failed" based on a stale read.** A `txHash` is only proof that the tx was **submitted** — it does NOT prove it succeeded on-chain. Backend position queries also lag behind the chain, so a stale read is not evidence of failure either. If verification queries still show no change, the answer is "syncing — check the block explorer for the tx's on-chain status", not "it failed".
-
-## Display Rules (apply to ALL `defi` commands)
-
-When summarizing or rendering any field below to the user, format to **exactly 2 decimal places** (round half-up). Do not drop trailing zeros, do not switch to scientific notation, do not omit the unit.
-
-| Field kind                          | Examples in JSON                                                        | Render as                            |
-|-------------------------------------|-------------------------------------------------------------------------|--------------------------------------|
-| APY / APR (pre-formatted)           | `apyDisplay: "4.32%"`, `apyDisplay: "212.00%"`                          | quote `apyDisplay` verbatim          |
-| TVL (USD)                           | `tvl: "1187356864"`, `tvl: "2851031.25"`                                | `$1,187,356,864.00`, `$2,851,031.25` |
-| USD values                          | `tokenValue`, `protocolTotalValue`, `deFiTotalValue`, `fdv`, `valueUsd` | `$57.40`, `$1,807.99`                |
-| Health factor                       | `healthRate: "1.85"`                                                    | `1.85`                               |
-| Ratios / shares (0–1)               | `ratio: "0.5"`                                                          | `50.00%`                             |
-| Slippage (basis points)             | `slippageBps: "100"`                                                    | `1.00%`                              |
-
-Notes for the model:
-- **`apyDisplay` is pre-formatted by the backend** (e.g. `"99.63%"`, `"6,800.00%"`). Quote it **verbatim** when showing APY/APR to the user — never re-compute, re-round, reformat, or drop the thousands separator.
-- **`apyBps` is the numeric APY in basis points** (1 bps = 0.01%): `"9963"` = 99.63%, `"680000"` = 6,800.00%. Use `apyBps` **only** for sorting, filtering, and comparisons (e.g. "top 3 by APY") — never for display. Do NOT multiply, divide, or convert it.
-- The raw decimal `apy` field is **no longer returned**. If you need an APY number for reasoning, use `apyBps`; if you need to show it to the user, use `apyDisplay`.
-- **APY/APR is base APY only** — it does NOT include earn campaign / promotional APY. Numbers may differ from values shown on the protocol's official website. Mention this if the user asks why the number differs.
-- **At the protocol level (`defi protocol-list`), APY is the MAX APY across all the protocol's pools / investments** — not every pool yields this rate. When presenting to the user, call it "max APY" or "up to X%" so they don't assume every position under this protocol earns that same rate. To see the per-investment APY, use `defi investment-list --defiProtocolId <id>`.
-- `apyType` tells you whether the rate is `"APY"` (compounded) or `"APR"` (simple). It only labels the rate — the display string is still `apyDisplay`.
-- Token amounts (`tokenAmount`) keep their original precision (8+ decimals); do **not** force them to 2 decimals.
+- `apyDisplay` is pre-formatted by the backend (e.g. `"99.63%"`, `"6,800.00%"`). Quote it verbatim — never re-compute, re-round, reformat or drop the thousands separator.
+- `apyBps` is the numeric APY in basis points (1 bps = 0.01%): `"9963"` = 99.63%, `"680000"` = 6,800.00%. Use it only for sorting, filtering and comparisons (e.g. "top 3 by APY") — never for display, and do not multiply, divide or convert it.
+- The raw decimal `apy` field is no longer returned. For reasoning use `apyBps`; to show the user, use `apyDisplay`.
+- APY/APR is base APY only — it excludes earn campaign / promotional APY, so it may differ from the protocol's official website. Mention this if the user asks why.
+- At protocol level (`defi protocol-list`), APY is the max APY across all the protocol's pools / investments, not what every pool yields. Present it as "max APY" or "up to X%"; per-investment APY comes from `defi investment-list --defiProtocolId <id>`.
+- `apyType` is `"APY"` (compounded) or `"APR"` (simple). It only labels the rate; the display string is still `apyDisplay`.
+- Token amounts (`tokenAmount`) keep their original precision (8+ decimals); do not force 2 decimals.
 - Numeric IDs (`nftId`, `tickLower`, `tickUpper`, `unlockTime`, chain IDs) are integers; never reformat.
 
-## `defi protocol-list`
+## Read commands
+
+### `defi protocol-list`
 
 List DeFi protocols with TVL and APY metrics.
 
-### Syntax
-
 ```bash
-baw defi protocol-list [--binanceChainId <binanceChainId>] [--investType <investType>] [--sortField <sortField>] [--sortDirection <sortDirection>] [--page <page>] [--size <size>] --json
+baw defi protocol-list [--binanceChainId <id>] [--investType <type>] [--sortField <field>] [--sortDirection <dir>] [--page <n>] [--size <n>] --json
+# e.g. baw defi protocol-list --binanceChainId 56 --investType Earn --json
 ```
 
-### Parameters
+All optional: `--binanceChainId` filters by chain (`56` = BSC); `--investType` is `Earn` or `LiquidityPool`; `--sortField` `tvl` (default) or `apy`; `--sortDirection` `DESC` (default) or `ASC`; `--page` default `1`; `--size` default `200`, max `200`. Response: `data.total` and `data.list[]` with `defiProtocolId`, `protocolName`, `description`, `protocolLogo`, `tvl`, `apyBps`, `apyDisplay`, `investType[]`, `supportedChains[]`.
 
-| Parameter          | Required | Default | Description                             |
-|--------------------|----------|---------|-----------------------------------------|
-| `--binanceChainId` | No       | —       | Filter by chain ID (e.g., `56` for BSC) |
-| `--investType`     | No       | —       | `Earn` or `LiquidityPool`               |
-| `--sortField`      | No       | `tvl`   | Sort by `apy` or `tvl`                  |
-| `--sortDirection`  | No       | `DESC`  | `ASC` or `DESC`                         |
-| `--page`           | No       | `1`     | Page number                             |
-| `--size`           | No       | `200`   | Results per page (max `200`)            |
+### `defi protocol-info`
 
-### Example
-
-```bash
-baw defi protocol-list --binanceChainId 56 --investType Earn --json
-```
-
-### Response
-
-```json
-{
-  "success": true,
-  "data": {
-    "total": 2,
-    "list": [
-      {
-        "defiProtocolId": "protocol_abc",
-        "protocolName": "Protocol ABC",
-        "description": "...",
-        "protocolLogo": "https://...",
-        "tvl": "1187356864",
-        "apyBps": 2900,
-        "apyDisplay": "29.00%",
-        "investType": ["Earn"],
-        "supportedChains": ["56"]
-      }
-    ]
-  }
-}
-```
-
----
-
-## `defi protocol-info`
-
-Get detailed information about a specific DeFi protocol.
-
-### Syntax
-
-```bash
-baw defi protocol-info --defiProtocolId <defiProtocolId> --json
-```
-
-### Parameters
-
-| Parameter          | Required | Description                        |
-|--------------------|----------|------------------------------------|
-| `--defiProtocolId` | Yes      | Protocol ID (e.g., `protocol_abc`) |
-
-### Example
+Detailed information about one protocol. `--defiProtocolId` is required.
 
 ```bash
 baw defi protocol-info --defiProtocolId protocol_abc --json
 ```
 
-### Response
+Response fields: `defiProtocolId`, `protocolName`, `protocolLogo`, `description`, `websiteUrl`, `investType[]`, `supportedChains[]`, `tvl`, `tags`, `founded`, `fdv`, `totalFunding`, `socialLinks` (`x`, `discord`, `github`, `linkedin`), `team[]`, `fundRaising[]`, `securityScore`, `dimensionScores` (`codeSecurity`, `fundamentalHealth`), `highlights`, `faq[]`.
 
-```json
-{
-  "success": true,
-  "data": {
-    "defiProtocolId": "protocol_abc",
-    "protocolName": "Protocol ABC",
-    "protocolLogo": "https://...",
-    "description": "...",
-    "websiteUrl": "https://...",
-    "investType": ["Earn"],
-    "supportedChains": ["56"],
-    "tvl": "1187356864",
-    "tags": ["DeFi", "Lending"],
-    "founded": "2020",
-    "fdv": "83304822.86",
-    "totalFunding": null,
-    "socialLinks": { "x": "...", "discord": null, "github": null, "linkedin": null },
-    "team": [ { "name": "...", "role": "...", "twitter": "...", "linkedin": "...", "bio": "..." } ],
-    "fundRaising": [ { "round": "Seed", "amount": "...", "date": "...", "investors": ["..."] } ],
-    "securityScore": "85",
-    "dimensionScores": { "codeSecurity": "...", "fundamentalHealth": "..." },
-    "highlights": ["..."],
-    "faq": [ { "title": "...", "answer": "..." } ]
-  }
-}
-```
+### `defi investment-list`
 
----
-
-## `defi investment-list`
-
-List DeFi investment opportunities. `investType` is required.
-
-### Syntax
+List investment opportunities. `--investType` is required.
 
 ```bash
-baw defi investment-list --investType <investType> [--defiProtocolId <defiProtocolId>] [--contractAddresses <addresses>] [--binanceChainId <binanceChainId>] [--sortField <sortField>] [--sortDirection <sortDirection>] [--page <page>] [--size <size>] --json
+baw defi investment-list --investType <type> [--defiProtocolId <id>] [--contractAddresses <addrs>] [--binanceChainId <id>] [--sortField <field>] [--sortDirection <dir>] [--page <n>] [--size <n>] --json
+# e.g. baw defi investment-list --investType Earn --defiProtocolId protocol_abc --json
 ```
 
-### Parameters
+`--investType` is `Earn` or `LiquidityPool`. Optional: `--defiProtocolId`; `--contractAddresses` filters by token contract addresses (comma-separated, max 2); `--binanceChainId`; `--sortField` `apy` (default) or `tvl`; `--sortDirection` `DESC` (default) or `ASC`; `--page` default `1`; `--size` default `20`, max `100`. Response: `data.total` and `data.list[]` with `binanceChainId`, `defiProtocolId`, `protocolName`, `investmentId`, `investmentName`, `investType`, `apyType`, `apyBps`, `apyDisplay`, `tvl`.
 
-| Parameter             | Required | Default | Description                                                 |
-|-----------------------|----------|---------|-------------------------------------------------------------|
-| `--investType`        | Yes      | —       | `Earn` or `LiquidityPool`                                   |
-| `--defiProtocolId`    | No       | —       | Filter by protocol ID                                       |
-| `--contractAddresses` | No       | —       | Filter by token contract addresses (comma-separated, max 2) |
-| `--binanceChainId`    | No       | —       | Filter by chain ID                                          |
-| `--sortField`         | No       | `apy`   | Sort by `apy` or `tvl`                                      |
-| `--sortDirection`     | No       | `DESC`  | `ASC` or `DESC`                                             |
-| `--page`              | No       | `1`     | Page number                                                 |
-| `--size`              | No       | `20`    | Results per page (max `100`)                                |
+### `defi investment-info`
 
-### Example
-
-```bash
-baw defi investment-list --investType Earn --defiProtocolId protocol_abc --json
-```
-
-### Response
-
-```json
-{
-  "success": true,
-  "data": {
-    "total": 21,
-    "list": [
-      {
-        "binanceChainId": "56",
-        "defiProtocolId": "protocol_abc",
-        "protocolName": "Protocol ABC",
-        "investmentId": "0e82...",
-        "investmentName": "TOKEN_A",
-        "investType": "Earn",
-        "apyType": "APY",
-        "apyBps": 400,
-        "apyDisplay": "4.00%",
-        "tvl": "2851031.25"
-      }
-    ]
-  }
-}
-```
-
----
-
-## `defi investment-info`
-
-Get full details for a single investment.
-
-### Syntax
-
-```bash
-baw defi investment-info --investmentId <investmentId> --json
-```
-
-### Parameters
-
-| Parameter        | Required | Description     |
-|------------------|----------|-----------------|
-| `--investmentId` | Yes      | Investment ID   |
-
-### Example
+Full details for one investment. `--investmentId` is required.
 
 ```bash
 baw defi investment-info --investmentId 0e82... --json
 ```
 
-### Response
+Response adds `protocolLogo`, `investable`, `poolAddress`, `feeRate`, `assetTokenList[]`, `rewardTokenList[]`, `lpTokenList` and `borrowTokenList` (token entries carry `tokenAddress`, `tokenName`, `tokenSymbol`) to the investment-list fields.
 
-```json
-{
-  "success": true,
-  "data": {
-    "binanceChainId": "56",
-    "defiProtocolId": "protocol_abc",
-    "protocolName": "Protocol ABC",
-    "protocolLogo": "https://...",
-    "investmentId": "...",
-    "investmentName": "TOKEN_A",
-    "investType": "Earn",
-    "investable": true,
-    "apyBps": 400,
-    "apyDisplay": "4.00%",
-    "apyType": "APY",
-    "tvl": "2851031.25",
-    "poolAddress": null,
-    "feeRate": null,
-    "assetTokenList": [ { "tokenAddress": "0x4bd1...", "tokenName": "Token A", "tokenSymbol": "TKA" } ],
-    "rewardTokenList": [ { "tokenAddress": "0x...", "tokenName": "...", "tokenSymbol": "RWD" } ],
-    "lpTokenList": null,
-    "borrowTokenList": null
-  }
-}
-```
-
-### Field notes
-
-| Field        | Meaning                                                                                                                                                                                                                   |
-|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `investable` | Boolean. `true` → all operations allowed. `false` → product is delisted; agent MUST refuse new `deposit` / `lp-add` requests and tell the user the product is delisted; only redeem / lp-remove / claim remain available. |
-
----
+`investable`: `true` → all operations allowed. `false` → the product is delisted; you must refuse new `deposit` / `lp-add` requests and tell the user it is delisted. Only redeem / lp-remove / claim remain available.
 
 ## `defi position`
 
-Query the user's DeFi positions across all supported protocols. Returns a hierarchical structure: **Protocol → Pool → PositionCollection → Position → Token**.
-
-### Syntax
+The user's DeFi positions across all supported protocols, as a hierarchy: Protocol → Pool → PositionCollection → Position → Token.
 
 ```bash
-baw defi position [--address <address>] [--binanceChainId <binanceChainId>] [--defiProtocolId <defiProtocolId>] [--refresh] --json
+baw defi position [--address <address>] [--binanceChainId <id>] [--defiProtocolId <id>] [--refresh] --json
+baw defi position --json                                  # all positions, connected wallet
+baw defi position --defiProtocolId protocol_abc --json    # one protocol
+baw defi position --refresh --json                        # only on explicit refresh request
 ```
 
-### Parameters
+All optional: `--address` queries a specific address (default: the user's wallet); `--binanceChainId` and `--defiProtocolId` filter. `--refresh` force-refreshes past the cache. Do not pass it by default — only when the user explicitly asks to refresh / sync / reload / get the latest on-chain positions, or per the post-trade verification flow above.
 
-| Parameter          | Required | Description                                                                                                                                                                                                                                                                                                                       |
-|--------------------|----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--address`        | No       | Query by a specific address (defaults to user's wallet address)                                                                                                                                                                                                                                                                   |
-| `--binanceChainId` | No       | Filter results by chain ID                                                                                                                                                                                                                                                                                                        |
-| `--defiProtocolId` | No       | Filter by DeFi protocol ID (e.g., `protocol_abc`, `protocol_xyz`)                                                                                                                                                                                                                                                                 |
-| `--refresh`        | No       | Force-refresh positions (skip cache; server rate-limited, refreshes should be spaced several minutes apart). **Do NOT pass this by default — only include it when the user explicitly asks to refresh / sync / reload / get the latest on-chain positions, OR per the [Post-trade verification](#post-trade-verification) flow.** |
+Key fields: `deFiTotalValue` is the USD total across protocols; each protocol entry has `protocolName`, `protocolTotalValue`, `protocolId` (chain + version unique, e.g. `bsc_protocol_abc`) and `defiProtocolId` (cross-chain group, e.g. `protocol_abc`). Pools carry `poolType` (`Lending`, `Liquidity Pool`, `Farming`, `Locked`, `Yield`, etc.) and `poolTemplateCode` (client rendering, e.g. `Concentrated_Liquidity_V3`, `Lending_Hub_Spoke`). `positionCollectionDetail.healthRate` is the lending health factor (Lending pools only). A position's `assetType` is `null` (normal), `"locked"` or `"farming"`; `tokenList` groups tokens into `supply`, `borrow` (Lending only) and `reward` (unclaimed rewards / fees). In `positionDetail`: `nftId` is the NFT-based LP position ID; `tickLower`/`tickUpper` are raw LP V3/V4 ticks with no auto-conversion, and `active: false` means the current price is outside that range; `unlockTime` is the lock-end timestamp in seconds for `Staked_Locked` pools, and `unlockTimeReached` is computed server-side — use it directly, do not re-compute from the current time.
 
-### Example
+Derived insights (not in the response; compute at render time):
+
+- **Protocol supported by Binance Wallet**: reuse `defi protocol-list` results already in the current conversation — a position's `defiProtocolId` among them means supported. Do not auto-invoke `defi protocol-list` just to check this. If it has not run this session and the user explicitly asks, suggest they run it to get the supported set.
+- **Redemption in progress**: `poolType="Staked"` and `assetType="locked"` and `positionDetail.unlockTime` set and `unlockTimeReached=false`. Show `unlockTime` so the user knows when funds will be claimable.
+- **Claimable redemption**: same, with `unlockTimeReached=true`. Tell the user they can call `defi claim --claimType REDEMPTION ...`.
+
+Display: always show contract addresses alongside token symbols (symbols can be spoofed); group by `protocolName` (one `defiProtocolId` may span several `protocolId`s); warn if any Lending collection has `healthRate < 1.5`, but don't auto-act; don't fabricate tick-to-USD price conversions — convert only if the user explicitly asks. Numeric formatting follows the display rules above.
+
+## Write commands
+
+`--gasLevel` on every write command is optional: `LOW` / `MEDIUM` (default) / `HIGH`. Amounts are in human-readable units (e.g. `1.5`).
+
+### `defi deposit`
+
+Deposit / stake / supply assets to a protocol.
 
 ```bash
-# All positions for the connected wallet
-baw defi position --json
-
-# Filter by a specific protocol
-baw defi position --defiProtocolId protocol_abc --json
-
-# Force refresh — only when the user explicitly asks to refresh / sync / reload positions
-baw defi position --refresh --json
+baw defi deposit --investmentId <id> --tokenAddress <address> --amount <amount> [--gasLevel <level>] --json
+# e.g. baw defi deposit --investmentId 0e82... --tokenAddress 0x55d398326f99059fF775485246999027B3197955 --amount 1.5 --json
 ```
 
-### Response Structure (4-Layer Hierarchy)
+Required: `--investmentId` (from `investment-list`), `--tokenAddress`, `--amount`.
 
-```
-Response
-└── deFiTotalValue  (USD total across all protocols)
-└── deFiProtocolVOList[]                       ← Protocol layer
-    ├── binanceChainId / protocolId / defiProtocolId / protocolName
-    ├── protocolTotalValue
-    ├── healthRiskThresholds  (JSON string with health-factor color thresholds for Lending)
-    └── poolList[]                              ← Pool layer
-        ├── bnPoolId / poolCa / poolType / poolTemplateCode
-        ├── poolDetail  (feeTier, spokeName, vaultName, etc — varies by poolType)
-        └── positionCollectionList[]            ← PositionCollection layer
-            ├── positionCollectionId / positionCollectionTotalValue
-            ├── positionCollectionDetail  (healthRate for Lending, collectionDisplayName)
-            └── positionList[]                   ← Position layer
-                ├── positionId / underlyingAssetName / underlyingAssetId
-                ├── assetType  (null / "locked" / "farming")
-                ├── investmentIds[]
-                ├── positionDetail  (nftId, tickLower, tickUpper, unlockTime, ...)
-                └── tokenList                    ← Token layer (grouped by type)
-                    ├── supply: TokenVO[]
-                    ├── borrow: TokenVO[]
-                    └── reward: TokenVO[]
-```
+### `defi redeem`
 
-### Field Reference Guide
-
-| Layer              | Key fields                               | What they mean                                                                                                          |
-|--------------------|------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
-| Protocol           | `protocolId`                             | Chain + version unique (e.g., `bsc_protocol_abc`, `bsc_protocol_xyz`)                                                   |
-| Protocol           | `defiProtocolId`                         | Cross-chain protocol group (e.g., `protocol_abc`, `protocol_xyz`)                                                       |
-| Pool               | `poolType`                               | `Lending` / `Liquidity Pool` / `Farming` / `Locked` / `Yield` / etc.                                                    |
-| Pool               | `poolTemplateCode`                       | Drives client rendering (e.g., `Concentrated_Liquidity_V3`, `Lending_Hub_Spoke`)                                        |
-| PositionCollection | `positionCollectionDetail.healthRate`    | Lending account health factor (only present for `poolType=Lending`)                                                     |
-| Position           | `assetType`                              | `null` for normal, `"locked"`, or `"farming"`                                                                           |
-| Position           | `tokenList.supply` / `borrow` / `reward` | Tokens grouped by direction                                                                                             |
-| Position           | `positionDetail.tickLower/tickUpper`     | LP V3/V4 price range as raw ticks (no auto-conversion)                                                                  |
-| Position           | `positionDetail.unlockTime`              | Lock-end timestamp (seconds) for `Staked_Locked` pools                                                                  |
-| Position           | `positionDetail.unlockTimeReached`       | Boolean; whether `unlockTime` has passed (computed server-side). Use it directly — do not re-compute from current time. |
-| Position           | `positionDetail.nftId`                   | NFT-based LP position ID                                                                                                |
-
-### How to Read the Response (AI Guide)
-
-Different user questions need different layers:
-
-| User question                                   | Where to look                                                                                                                                                     |
-|-------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| "What's my total DeFi value?"                   | `deFiTotalValue`                                                                                                                                                  |
-| "Which protocols do I use?"                     | `deFiProtocolVOList[].protocolName` + `protocolTotalValue`                                                                                                        |
-| "What's my lending health factor?"              | Find protocol with `poolType=Lending` → `positionCollectionDetail.healthRate`. Health < 1.5 = high risk.                                                          |
-| "Show me my LP positions"                       | Filter pools by `poolType="Liquidity Pool"`. `positionDetail.nftId` is the NFT ID.                                                                                |
-| "Are any of my LPs out of range?"               | `positionDetail.active`. `false` means current price is outside `tickLower..tickUpper`.                                                                           |
-| "What can I claim?"                             | `tokenList.reward[]` shows unclaimed rewards / fees                                                                                                               |
-| "What am I borrowing?"                          | `tokenList.borrow[]` (only present for `Lending` positions)                                                                                                       |
-| "Is this protocol supported by Binance Wallet?" | See Derived insights → protocol support. Reuse prior `defi protocol-list` results from the conversation; if none, ask the user to run `defi protocol-list` first. |
-| "Any redemptions in progress?"                  | See Derived insights → redemption in progress.                                                                                                                    |
-| "Anything I can claim from redemptions?"        | See Derived insights → claimable redemption. Suggest `defi claim --claimType REDEMPTION ...`.                                                                     |
-
-### Derived insights (compute at render time, not in the response)
-
-Some user-facing concepts are NOT returned directly by `defi position` — derive them by inspecting the response:
-
-| Concept                              | How to derive                                                                                                                                                                                                                                                                                                                                                                                  |
-|--------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Protocol supported by Binance Wallet | Reuse `defi protocol-list` results **already in the current conversation context** — a position's `defiProtocolId` ∈ those results → supported. **Do NOT auto-invoke `defi protocol-list` just to check this.** If the user has not run `defi protocol-list` in this session and explicitly asks "is this protocol supported", suggest they run `defi protocol-list` to get the supported set. |
-| Redemption in progress               | `poolType="Staked"` AND `assetType="locked"` AND `positionDetail.unlockTime` is set AND `positionDetail.unlockTimeReached=false`. Show `unlockTime` so the user knows when funds will be claimable.                                                                                                                                                                                            |
-| Claimable redemption                 | `poolType="Staked"` AND `assetType="locked"` AND `positionDetail.unlockTime` is set AND `positionDetail.unlockTimeReached=true`. Tell user they can call `defi claim --claimType REDEMPTION ...`.                                                                                                                                                                                              |
-
-### Display Rules (position-specific)
-
-- **Always show contract addresses** alongside token symbols (token symbols can be spoofed).
-- **Group by `protocolName`** when summarizing — same `defiProtocolId` may span multiple `protocolId`s.
-- **Highlight risk**: if any `Lending` collection has `healthRate < 1.5`, surface a warning. Don't auto-act.
-- **Don't fabricate price-range conversions**: `tickLower/tickUpper` are raw ticks. Only convert to USD price if the user explicitly asks.
-- For numeric formatting (USD values, APY/APR, health factor, ratios) follow the global **Display Rules** at the top of this document.
-
-### Example (Abbreviated)
-
-```json
-{
-  "success": true,
-  "data": {
-    "deFiTotalValue": "1807.99",
-    "deFiProtocolVOList": [
-      {
-        "binanceChainId": "56",
-        "protocolId": "bsc_protocol_abc",
-        "defiProtocolId": "protocol_abc",
-        "protocolName": "Protocol ABC",
-        "protocolTotalValue": "57.40",
-        "healthRiskThresholds": "{...}",
-        "poolList": [
-          {
-            "poolType": "Lending",
-            "poolTemplateCode": "Lending_Hub_Spoke",
-            "poolDetail": { "spokeName": "Main Market" },
-            "positionCollectionList": [
-              {
-                "positionCollectionDetail": { "healthRate": "1.85" },
-                "positionList": [
-                  {
-                    "underlyingAssetName": "USDT",
-                    "tokenList": {
-                      "supply": [
-                        { "tokenSymbol": "USDT", "tokenAddress": "0x55d3...", "tokenAmount": "100", "tokenValue": "100.00" }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
----
-
-## `defi deposit`
-
-Deposit / stake / supply assets to a DeFi protocol.
-
-### Syntax
+Redeem / unstake / withdraw assets from a protocol.
 
 ```bash
-baw defi deposit --investmentId <investmentId> --tokenAddress <tokenAddress> --amount <amount> [--gasLevel <gasLevel>] --json
+baw defi redeem --investmentId <id> --tokenAddress <address> [--amount <amount>] [--ratio <ratio>] [--gasLevel <level>] --json
 ```
 
-### Parameters
+Required: `--investmentId`, `--tokenAddress`, and exactly one of `--amount` or `--ratio` (ratio in `(0, 1]`; the two are mutually exclusive).
 
-| Parameter        | Required | Default  | Description                                    |
-|------------------|----------|----------|------------------------------------------------|
-| `--investmentId` | Yes      | —        | Investment product ID (from `investment-list`) |
-| `--tokenAddress` | Yes      | —        | Token contract address to deposit              |
-| `--amount`       | Yes      | —        | Amount in human-readable units (e.g., `1.5`)   |
-| `--gasLevel`     | No       | `MEDIUM` | `LOW` / `MEDIUM` / `HIGH`                      |
+The response may include `redeemDelayDays`, a list of strings. Empty or absent → one-shot redeem, funds credit as soon as the tx confirms. Present and non-empty → the protocol imposes a lock-up before funds are claimable: a single value or repeated values mean a fixed wait (`["7", "7"]` = mature 7 days after submission); two distinct values are a range (`["7", "15"]` = mature somewhere between 7 and 15 days after submission). Tell the user funds will be claimable after that delay and that they must call `defi claim --claimType REDEMPTION --redemptionId <id> ...` later to actually withdraw.
 
-### Example
+Two-phase flow for delayed protocols (e.g. 7-day unstake): phase 1, `defi redeem` returns `txHash` and `redeemDelayDays` and the position enters redemption-in-progress (see derived insights); phase 2, after the delay the position becomes claimable and the user must explicitly call `defi claim --claimType REDEMPTION --redemptionId <id> ...` to receive the funds. No delay → single-step, no phase 2.
 
-```bash
-baw defi deposit --investmentId 0e82... --tokenAddress 0x55d398326f99059fF775485246999027B3197955 --amount 1.5 --json
-```
-
-### Response
-
-```json
-{
-  "success": true,
-  "data": {
-    "txHash": "0xabc123..."
-  }
-}
-```
-
----
-
-## `defi redeem`
-
-Redeem / unstake / withdraw assets from a DeFi protocol.
-
-### Syntax
-
-```bash
-baw defi redeem --investmentId <investmentId> --tokenAddress <tokenAddress> [--amount <amount>] [--ratio <ratio>] [--gasLevel <gasLevel>] --json
-```
-
-### Parameters
-
-| Parameter        | Required | Default  | Description                                                                      |
-|------------------|----------|----------|----------------------------------------------------------------------------------|
-| `--investmentId` | Yes      | —        | Investment product ID                                                            |
-| `--tokenAddress` | Yes      | —        | Token contract address to redeem                                                 |
-| `--amount`       | No*      | —        | Amount in human-readable units (e.g., `1.5`) (mutually exclusive with `--ratio`) |
-| `--ratio`        | No*      | —        | Ratio `(0, 1]` (mutually exclusive with `--amount`)                              |
-| `--gasLevel`     | No       | `MEDIUM` | `LOW` / `MEDIUM` / `HIGH`                                                        |
-
-> *Either `--amount` or `--ratio` must be provided.
-
-### Response
-
-```json
-{
-  "success": true,
-  "data": {
-    "txHash": "0xabc123...",
-    "redeemDelayDays": ["7", "15"]
-  }
-}
-```
-
-### Field notes
-
-| Field             | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `redeemDelayDays` | Optional `List<String>`. When empty / absent, the redeem is one-shot — funds credit as soon as the tx confirms. When present and non-empty, the protocol requires a lock-up before funds are claimable. A single value or repeated values mean a fixed wait (e.g. a staking protocol `["7", "7"]` = funds mature 7 days after the redeem is submitted); two distinct values are a range (e.g. `["7", "15"]` = funds mature somewhere between 7 and 15 days after submission). Tell the user funds will be claimable after that delay, and they must call `defi claim --claimType REDEMPTION --redemptionId <id> ...` later to actually withdraw. |
-
-### Two-phase redemption flow
-
-For protocols with non-empty `redeemDelayDays` (e.g. a staking protocol 7-day unstake):
-
-1. **Phase 1 — submit redeem**: user calls `defi redeem ...`. Returns a `txHash` and `redeemDelayDays`. The position enters a redemption-in-progress state — see [Derived insights → redemption in progress](#derived-insights-compute-at-render-time-not-in-the-response) in `defi position`.
-2. **Phase 2 — claim matured redemption**: after the delay elapses, the position becomes [claimable](#derived-insights-compute-at-render-time-not-in-the-response). User must explicitly call `defi claim --claimType REDEMPTION --redemptionId <id> ...` to actually receive the unstaked funds.
-
-For protocols with no delay, redeem is single-step — no Phase 2 needed.
-
----
-
-## `defi lp-add`
+### `defi lp-add`
 
 Add liquidity to an LP position (create new or top up existing).
 
-> **You name one token; the wallet debits BOTH.** An LP position requires both pool tokens, but `lp-add` only takes **one** `--tokenAddress` + `--amount`. The wallet does **not** swap the input into the paired token; the user must already hold both tokens in the correct ratio for the chosen price range.
-
-### Syntax
+> **You name one token; the wallet debits both.** An LP position needs both pool tokens, but `lp-add` takes one `--tokenAddress` + `--amount` and does not swap the input into the paired token. The user must already hold both tokens in the correct ratio for the chosen price range.
 
 ```bash
-baw defi lp-add --investmentId <investmentId> --tokenAddress <tokenAddress> --amount <amount> [--nftId <nftId>] [--priceRange <percent>] [--tickLower <tickLower>] [--tickUpper <tickUpper>] [--slippageBps <slippageBps>] [--gasLevel <gasLevel>] --json
+baw defi lp-add --investmentId <id> --tokenAddress <address> --amount <amount> [--nftId <nftId>] [--priceRange <percent>] [--tickLower <tick>] [--tickUpper <tick>] [--slippageBps <bps>] [--gasLevel <level>] --json
 ```
 
-### Parameters
+Required: `--investmentId`, `--tokenAddress`, `--amount` (amount of the specified token only, not the combined total). Provide exactly one position source: `--nftId` tops up an existing V3/V4 LP NFT; `--priceRange` opens a new position centered on the current pool price, as a percent (`5` = ±5%); or `--tickLower` + `--tickUpper` open a new position at raw int24 ticks aligned to the pool's tickSpacing. `--slippageBps` defaults to `auto` = 1% (100 bps); otherwise an integer `1`–`4999` (`500` = 5%).
 
-| Parameter        | Required | Default  | Description                                                                                          |
-|------------------|----------|----------|------------------------------------------------------------------------------------------------------|
-| `--investmentId` | Yes      | —        | LP investment product ID                                                                             |
-| `--tokenAddress` | Yes      | —        | Token contract address                                                                               |
-| `--amount`       | Yes      | —        | Amount in human-readable units (e.g., `1.5`), the amount of the specified token only, not the combined total.   |
-| `--nftId`        | No*      | —        | Position source: top up existing V3/V4 LP NFT tokenId                                                |
-| `--priceRange`   | No*      | —        | Position source: new position centered on current pool price; percent, e.g. `5` = ±5%                |
-| `--tickLower`    | No*      | —        | Position source: new position lower tick (raw int24, aligned to pool tickSpacing)                    |
-| `--tickUpper`    | No*      | —        | Position source: new position upper tick (raw int24, aligned to pool tickSpacing)                    |
-| `--slippageBps`  | No       | `auto`   | Slippage tolerance in basis points (e.g. `500` = 5%), integer `1`–`4999`; `"auto"` uses 1% (100 bps) |
-| `--gasLevel`     | No       | `MEDIUM` | `LOW` / `MEDIUM` / `HIGH`                                                                            |
-
-> *Provide exactly one position source: `--nftId`, `--priceRange`, or `--tickLower`+`--tickUpper`.
-
-### Response
-
-```json
-{
-  "success": true,
-  "data": {
-    "txHash": "0xabc123..."
-  }
-}
-```
-
----
-
-## `defi lp-remove`
+### `defi lp-remove`
 
 Remove liquidity from an LP position.
 
-### Syntax
-
 ```bash
-baw defi lp-remove --investmentId <investmentId> --nftId <nftId> --ratio <ratio> [--slippageBps <slippageBps>] [--gasLevel <gasLevel>] --json
+baw defi lp-remove --investmentId <id> --nftId <nftId> --ratio <ratio> [--slippageBps <bps>] [--gasLevel <level>] --json
 ```
 
-### Parameters
+Required: `--investmentId`, `--nftId`, `--ratio` in `(0, 1]` (`"1"` removes the full position). `--slippageBps` as in `lp-add`.
 
-| Parameter        | Required | Default  | Description                                                                                          |
-|------------------|----------|----------|------------------------------------------------------------------------------------------------------|
-| `--investmentId` | Yes      | —        | LP investment product ID                                                                             |
-| `--nftId`        | Yes      | —        | LP NFT tokenId                                                                                       |
-| `--ratio`        | Yes      | —        | Removal ratio `(0, 1]`; `"1"` removes full position                                                  |
-| `--slippageBps`  | No       | `auto`   | Slippage tolerance in basis points (e.g. `500` = 5%), integer `1`–`4999`; `"auto"` uses 1% (100 bps) |
-| `--gasLevel`     | No       | `MEDIUM` | `LOW` / `MEDIUM` / `HIGH`                                                                            |
-
-### Response
-
-```json
-{
-  "success": true,
-  "data": {
-    "txHash": "0xabc123..."
-  }
-}
-```
-
----
-
-## `defi claim`
+### `defi claim`
 
 Claim LP fees, protocol/investment rewards, or matured redemptions.
 
-### Syntax
+```bash
+baw defi claim --claimType <type> [--investmentId <id>] [--defiProtocolId <id>] [--nftId <nftId>] [--redemptionId <id>] [--tokenAddress <address>] [--gasLevel <level>] [--binanceChainId <id>] --json
+```
+
+`--claimType` is required: `REWARD_PROTOCOL` / `REWARD_INVESTMENT` / `LP_FEE` / `REDEMPTION`. Required parameters depend on the type: `--investmentId` for `REWARD_INVESTMENT`, `LP_FEE` and `REDEMPTION`; `--defiProtocolId` for `REWARD_PROTOCOL`; `--nftId` for `LP_FEE`; `--redemptionId` for `REDEMPTION` — it is the `positionDetail.positionIndex` returned by `defi position`. Optional: `--tokenAddress` limits the claim to one token; `--binanceChainId` defaults to `56` and is only needed when `--investmentId` is absent (i.e. `REWARD_PROTOCOL`).
+
+### `defi preview`
+
+Preview a DeFi transaction without broadcasting; returns estimated gas, balance changes and warnings.
 
 ```bash
-baw defi claim --claimType <claimType> [--investmentId <investmentId>] [--defiProtocolId <defiProtocolId>] [--nftId <nftId>] [--redemptionId <redemptionId>] [--tokenAddress <tokenAddress>] [--gasLevel <gasLevel>] [--binanceChainId <binanceChainId>] --json
+baw defi preview --action <action> [--investmentId <id>] [--tokenAddress <address>] [--amount <amount>] [--ratio <ratio>] [--nftId <nftId>] [--priceRange <percent>] [--tickLower <tick>] [--tickUpper <tick>] [--slippageBps <bps>] [--claimType <type>] [--defiProtocolId <id>] [--gasLevel <level>] [--binanceChainId <id>] --json
+# e.g. baw defi preview --action DEPOSIT --investmentId 0e82... --tokenAddress 0x55d3... --amount 1.5 --json
 ```
 
-### Parameters
+`--action` is required: `DEPOSIT` / `REDEEM` / `LP-ADD` / `LP-REMOVE` / `CLAIM`. All other parameters match the corresponding action command above.
 
-| Parameter          | Required | Default  | Description                                                                                                              |
-|--------------------|----------|----------|--------------------------------------------------------------------------------------------------------------------------|
-| `--claimType`      | Yes      | —        | `REWARD_PROTOCOL` / `REWARD_INVESTMENT` / `LP_FEE` / `REDEMPTION`                                                        |
-| `--investmentId`   | No*      | —        | Investment product ID (required for `REWARD_INVESTMENT`, `LP_FEE` and `REDEMPTION`)                                      |
-| `--defiProtocolId` | No*      | —        | DeFi protocol ID (required for `REWARD_PROTOCOL`)                                                                        |
-| `--nftId`          | No*      | —        | LP NFT tokenId (required for `LP_FEE`)                                                                                   |
-| `--redemptionId`   | No*      | —        | Redemption record ID (required for `REDEMPTION`); this is the `positionDetail.positionIndex` returned by `defi position` |
-| `--tokenAddress`   | No       | —        | Optional: limit claim to a specific token                                                                                |
-| `--gasLevel`       | No       | `MEDIUM` | `LOW` / `MEDIUM` / `HIGH`                                                                                                |
-| `--binanceChainId` | No       | `56`     | Chain ID; only needed when `--investmentId` is absent (i.e. `REWARD_PROTOCOL`)                                           |
+Response fields: `balanceChange[]` gives per-token expected balance changes — `amount` is signed (positive = inflow to the user, negative = outflow) and `valueUsd` is the absolute USD value, always non-negative; render as before/after balance impact. `feeAndContract.estimatedNetworkFee` is the estimated gas, its `amount` in the chain's native gas token (`tokenSymbol`, e.g. BNB). `feeAndContract.interactWith.address` is the smart contract the main tx will call; show it for transparency. `warnings[]` are non-blocking pre-flight warnings (e.g. health factor); surface all of them before the user confirms.
 
-> *Required params depend on `--claimType`.
+## Detail Files
 
-### Response
-
-```json
-{
-  "success": true,
-  "data": {
-    "txHash": "0xabc123..."
-  }
-}
-```
-
----
-
-## `defi preview`
-
-Preview a DeFi transaction without broadcasting. Returns estimated gas, balance changes, and warnings.
-
-### Syntax
-
-```bash
-baw defi preview --action <action> [--investmentId <investmentId>] [--tokenAddress <tokenAddress>] [--amount <amount>] [--ratio <ratio>] [--nftId <nftId>] [--priceRange <percent>] [--tickLower <tickLower>] [--tickUpper <tickUpper>] [--slippageBps <slippageBps>] [--claimType <claimType>] [--defiProtocolId <defiProtocolId>] [--gasLevel <gasLevel>] [--binanceChainId <binanceChainId>] --json
-```
-
-### Parameters
-
-| Parameter    | Required | Default | Description                                              |
-|--------------|----------|---------|----------------------------------------------------------|
-| `--action`   | Yes      | —       | `DEPOSIT` / `REDEEM` / `LP-ADD` / `LP-REMOVE` / `CLAIM`. |
-| other params | —        | —       | Same as the corresponding action command above           |
-
-### Example
-
-```bash
-baw defi preview --action DEPOSIT --investmentId 0e82... --tokenAddress 0x55d3... --amount 1.5 --json
-```
-
-### Response
-
-```json
-{
-  "success": true,
-  "data": {
-    "balanceChange": [
-      { "tokenSymbol": "USDT",  "tokenAddress": "0x55d398...", "amount": "-1.5", "valueUsd": "1.50" },
-      { "tokenSymbol": "vUSDT", "tokenAddress": "0xfd5840...", "amount": "1.5",  "valueUsd": "1.50" }
-    ],
-    "feeAndContract": {
-      "estimatedNetworkFee": { "amount": "0.00012", "tokenSymbol": "BNB", "valueUsd": "0.07" },
-      "interactWith":        { "address": "0xfD36..." }
-    },
-    "warnings": []
-  }
-}
-```
-
-### Field notes
-
-| Field                                 | Meaning                                                                                                                                                                                                                                              |
-|---------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `balanceChange[]`                     | Per-token expected balance changes after this tx. `amount` is signed — **positive = inflow** to the user, **negative = outflow**. `valueUsd` is the **absolute** USD value (always non-negative). Render to the user as before/after balance impact. |
-| `feeAndContract.estimatedNetworkFee`  | Estimated network gas. `amount` is in the chain's native gas token (`tokenSymbol`, e.g. BNB).                                                                                                                                                        |
-| `feeAndContract.interactWith.address` | Address of the smart contract the main tx will call. Show this for transparency.                                                                                                                                                                     |
-| `warnings[]`                          | Non-blocking pre-flight warnings (e.g. health factor warning). **Surface ALL warnings to the user before they confirm.**                                                                                                                             |
+- `~/workspace/custom-skills/binance-agentic-wallet/references/defi-response-examples.md` — full example JSON for every `defi` command (protocol, investment, position, state-changing, preview). Open with `muse.read` when you need an exact response field name or shape.
+- `~/workspace/custom-skills/binance-agentic-wallet/references/defi-position-fields.md` — full `defi position` response tree, layer-by-layer field reference, and the user-question-to-field map. Open with `muse.read` when interpreting a position response field by field.

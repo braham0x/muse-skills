@@ -1,6 +1,6 @@
 name: durable_background_work
 title: Durable Background Work
-description: Keep a long running background job and a scheduled job resumable and checked, so a machine restart does not silently stop it.
+description: Keep a long running background job, a scheduled job, and an interrupted multi-stage server attempt resumable and checked, so a machine restart or a lost reply does not silently stop it.
 category: Work and knowledge
 include_in_prompt: false
 skill_improvement:
@@ -9,12 +9,16 @@ skill_improvement:
   evidence_handles:
   - assistant-msg-20a7b7f3-750c-816d-9f1e-18cfca4010fd
   - assistant-msg-2360f293-14ad-41d4-139b-56d19c729186
+  - message:d1865059
+  - message:c13f1c76
+  - sirun_2de3756d33cc4e269fb564fb9cfe3ebd
+  - sirun_68aa800a6c3845e1b1818fc404d657e3
   measurement:
     proxy_metric_id: objective_success_rate
-    success_criterion: In the 30 day window, sampled scheduled jobs store their scripts in a durable path, survive a reboot without a fresh download, and no scheduled run is missed because its script lived only under /tmp.
+    success_criterion: In the 30 day window, sampled scheduled jobs store scripts in a durable path and survive a reboot without a fresh download, and every interrupted multi-stage server attempt is reconciled against server state before any retry, with no test run touching production state. If no qualifying job or attempt occurs, the result is inconclusive rather than a pass.
     window_days: 30
   needs_review: false
-  rationale: The square-daily-post job failed on 2026-11-26 after an overnight reboot wiped its posting script, which lived in /tmp, and running a freshly downloaded script needed a fresh go-ahead, so the $SSV draft sat unpublished (assistant-msg-20a7b7f3-750c-816d-9f1e-18cfca4010fd, assistant-msg-2360f293-14ad-41d4-139b-56d19c729186). Durable_background_work covers long-running jobs and checkpointed state but does not name scheduled-job scripts, so this update extends its durable-path rule to scheduled jobs and adds a startup restore check, while keeping the fresh-script approval gate.
-  review_after: 2026-12-26T17:23:49.209445+00:00
-  reviewed_at: 2026-11-26T17:23:49.209445+00:00
-  run_id: sirun_2de3756d33cc4e269fb564fb9cfe3ebd
+  rationale: 'Ten active learned skills call for consolidation. Durable background work and resume server side attempts are the clearest overlap: both teach surviving an interruption and resuming from the last known state, each already points at the other as a pair, and the merged file keeps every mechanism from both, checkpointing and liveness plus server reconciliation, live-field checks, and test and production separation. The Square job lost to a reboot on 2026-11-26 and the six UNSOLVABLE windows 2077200 to 2077205 lost in about a day are the evidence for the two halves.'
+  review_after: 2027-01-03T17:25:08.418938+00:00
+  reviewed_at: 2026-12-04T17:25:08.418938+00:00
+  run_id: sirun_8dfb91bdfee345cfbaaf87b39e60619e

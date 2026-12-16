@@ -1,0 +1,24 @@
+name: clarify_which_product_before_acting
+title: Clarify Which Product Before Acting
+description: When a go-ahead, funding question, or build order could refer to more than one live product, or to more than one role toward a product, name each candidate and what the request means for it and wait for the user to pick one before acting.
+category: Work and knowledge
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:8512f318
+  - message:6937c91a
+  - assistant-msg-04abb97f
+  - assistant-msg-0f24e29f
+  - message:2f214b68
+  - message:b0191b87
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: In the 30 day window, every ambiguous go-ahead or funding request spanning two or more live products is clarified before any action, and when the user is building or selling a product no proposal treats them as a customer of a competing product, with the role named before any third party use is proposed. If no qualifying request occurs, the result is inconclusive rather than a pass.
+    window_days: 30
+  needs_review: false
+  rationale: 'The Dec 3 funding confusion was product ambiguity and is already covered, but the Dec 6 SMM incident was a distinct role confusion with only one product live: the assistant asked which third party panel to boost through, treating Braham as a customer, while he is building his own panel. He corrected this twice (message:8512f318, message:6937c91a) and then picked SMMGen as supplier (assistant-msg-04abb97f). The existing clarify skill triggers only on two or more live products, so it would not have caught this. Adding a role check names builder versus customer before any third party use is proposed. Other signals were checked and not proposed: Square daily post failures are an external Binance API 451 block already covered by durable_background_work inside its window to 2026-12-26, the Content Rewards braham-tk5o identity check was correctly flagged before any personal details were entered and remains a single open check, handoff suppressions are policy cadence with no user facing failure, the 51 terminal failures carry no mechanism in their detail, and the GTA clips, RugCheck wiring, and Telegram menu work succeeded.'
+  review_after: 2027-01-06T17:22:12.253786+00:00
+  reviewed_at: 2026-12-07T17:22:12.253786+00:00
+  run_id: sirun_11502bf897bd48af8525a1d0fe1b81be

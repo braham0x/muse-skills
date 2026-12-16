@@ -1,0 +1,20 @@
+name: vet_third_party_skills_before_installing
+title: Vet Third-Party Skills Before Installing
+description: List, vet and get explicit approval for third-party skills before installing them into the skills folder.
+category: Work and knowledge
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - ~/dreams/alignment/derived/ALIGNMENT_SYNTHESIS.md
+  - chunk_handoff 2026-12-01 bulk third-party skill install
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: In the 30 day window, sampled third-party skill installs are listed, code-executing and MCP skills are flagged, and explicit user approval is obtained before install, with no bulk unvetted install. If no qualifying install occurs in the window, the result is inconclusive rather than a pass.
+    window_days: 30
+  needs_review: false
+  rationale: On 2026-11-30 a bulk install added 523 third-party skill folders with 14 skipped, including code-driving skills such as blender MCP, unity MCP and universal-modder, without vetting, and the all verified claim was withdrawn per ~/dreams/alignment/derived/ALIGNMENT_SYNTHESIS.md. Skill search for vetting third-party skills before installing returned no covering skill. The new skill codifies listing the set, flagging code-executing and MCP skills, and getting explicit approval for that exact set before install. The Square repeat failure and the Dec 1 delivery failures were not re-proposed because durable_background_work already covers durable approved scripts and is inside its measurement window to 2026-12-26, and readable_action_delivery and verify_on_target_before_declaring_done already cover short-lived codes, Drive-first delivery and target-side verification.
+  review_after: 2026-12-31T17:25:14.956616+00:00
+  reviewed_at: 2026-12-01T17:25:14.956616+00:00
+  run_id: sirun_0cf5537499194300833049ee8a6b3177

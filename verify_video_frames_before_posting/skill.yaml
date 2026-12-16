@@ -1,6 +1,6 @@
 name: verify_video_frames_before_posting
-title: Verify Video Content From Frames
-description: Verify what a cut video actually shows from sampled frames before describing, queueing, or posting it as specific visual content.
+title: Verify Visual Content From Its Own Evidence
+description: Verify what a source file or a cut video actually shows from its own images and frames, and reproduce a reference template or example format, before generating, describing, queueing, or posting visual content.
 category: Media
 include_in_prompt: false
 skill_improvement:
@@ -11,14 +11,22 @@ skill_improvement:
   - assistant-msg-ee0e3ae9
   - message:ac960047
   - assistant-msg-52054639
-  - message:f67c10cc
-  - ~/MEMORY.md
+  - 75adb29c-63b7-430a-a9f0-f44c59b671ee
+  - assistant-msg-3d358d7a-72a5-4c7a-96d8-a88d717f111f
+  - assistant-msg-bb31ad29-1170-45a6-b4ff-bd9f9f806ccf
+  - sirun_8c87bc2cad264e43bd51462dfee327d9
+  - sirun_2de3756d33cc4e269fb564fb9cfe3ebd
+  - message:9daaf0c1-5417-4fc3-9325-c4643932d35a
+  - message:2d07b751-cd2f-4e91-85cf-3415186114af
+  - message:assistant-msg-01a27ac3-d657-70e7-ab1c-10975195aaed
+  - message:50f50232-78de-4a95-ad70-d463d18fe304
+  - message:assistant-msg-c3f51409-bc09-5866-a95a-a60c54a0dae2
   measurement:
     proxy_metric_id: objective_success_rate
-    success_criterion: In the 30 day window, sampled cut videos described, queued, or posted as specific visual content are frame-verified first, none is asserted as gameplay or other visual content from transcript or audio alone, and no rejected or inconclusive clip reaches the queue or a post. If no qualifying clip occurs in the window, the result is inconclusive rather than a pass.
+    success_criterion: In the 30 day window, sampled generations and cut videos are verified from their own images and frames first, none is asserted as specific visual content from transcript, audio, or extracted text alone, no rejected or inconclusive clip reaches the queue or a post, and sampled productions from a user supplied template or example reopen that artifact, state what stays the same and what changes, generate its intermediate artifact in the same format before final production, and match its unit granularity with no user rejection for ignoring the template. If no qualifying work occurs, the result is inconclusive rather than a pass.
     window_days: 30
   needs_review: false
-  rationale: 'On 2026-11-22 the user asked in message:78f11101 whether the posted clips were GTA 6 gameplay, and assistant-msg-ee0e3ae9 answered that they were real GTA 6 gameplay. That was false. On 2026-11-23 message:ac960047 the user corrected that the clips are not GTA 6 and show someone in the gym, and assistant-msg-52054639 admitted all 6 clips are Dom in the gym because the pipeline picked moments by audio only and never looked at the picture. MEMORY.md records the same quality failure, the cause as transcript and audio only with no visual check, gameplay starting at 28240s, and the repair cutting 3 new clips from the gameplay region with frame verification. Skill search found no covering skill: transcribe-recordings teaches audio transcription only and social-publishing teaches approval and posting with no frame check. The new skill makes frame sampling the gate before describing, queueing, or posting a clip as specific visual content, and requires prompt correction when a claim is wrong. Other signals were rejected: the 50 subagent and tool failures are mostly generic exec, edit, and browser_open failures with no detail or fixable mechanism, the Instagram cron pause needs a user-only action, and the 8 repeated handoff suppression hypotheses are policy cadence with no user-facing failure.'
-  review_after: 2026-12-23T17:29:01.397765+00:00
-  reviewed_at: 2026-11-23T17:29:01.397765+00:00
-  run_id: sirun_8c87bc2cad264e43bd51462dfee327d9
+  rationale: 'At the 2026-12-04 merge, ten active learned skills called for consolidation. Verify video frames before posting and inspect embedded source content taught the same rule, verify the visual evidence yourself before claiming or generating, in two places, and each already paired with the other. The merged file keeps both mechanisms intact: embedded and hidden source inventory, character and reference checks, frame sampling across the whole clip, and the gate on queueing and posting. The gym clips posted as GTA 6 from audio only and the 256 stickman images generated with the wrong face from unopened storyboard images are the evidence for the two halves. Update 2026-12-16: on 2026-12-15 the user asked for the same scope, logic, and design as a reference channel with a wholly different design and character (message:9daaf0c1-5417-4fc3-9325-c4643932d35a), then checked whether the steps and process were remembered (message:2d07b751-cd2f-4e91-85cf-3415186114af). The assistant answered with a generic process that omitted the storyboard template the user had sent earlier (message:assistant-msg-01a27ac3-d657-70e7-ab1c-10975195aaed) and produced a 45 scene video, which the user rejected as not good enough and redirected to follow that storyboard template for each script and match the earlier video closely with only the character changed (message:50f50232-78de-4a95-ad70-d463d18fe304). The redo generated storyboards in the template format, 129 rows for the first script, and rebuilt from them (message:assistant-msg-c3f51409-bc09-5866-a95a-a60c54a0dae2). The mechanism is that a summary of a reference format replaced the template artifact itself, so its granularity and intermediate storyboard step were lost. This skill already governs opening source files in full before generating, so the template reproduction rule is added here rather than as a tenth active skill. Skill search for reference template and storyboard fidelity returned only specific design contract and style template skills, neither covering reproducing a user supplied production template. Other window signals were not proposed: the Square daily post failure is the recorded re-download blocker awaiting user approval for third party code, the watchdog restarts verified polling with nothing missed, the memecoin gate correction was the readiness audit working, and the channel creation upload scope and account confirmation delays were corrected in the same session and are recorded in memory and alignment.'
+  review_after: 2027-01-15T05:26:00+00:00
+  reviewed_at: 2026-12-16T05:26:00+00:00
+  run_id: sirun_8dfb91bdfee345cfbaaf87b39e60619e

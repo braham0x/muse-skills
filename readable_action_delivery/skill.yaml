@@ -1,21 +1,30 @@
 name: readable_action_delivery
 title: Readable Action Delivery
-description: Deliver anything the user must act on in plain copyable text, ask a decision question on its own instead of burying it in a long report, recover from a failed format without repeating it when rich messages may not display, and deliver files as PNG or JPEG in a Drive copy the user can open.
+description: Deliver anything the user must act on in a form they can open and copy, with a direct self-service route beside any secure card or stalled input and no retry of a flow with a known unresolved blocker.
 category: Communication
 include_in_prompt: true
 skill_improvement:
   managed: true
   status: active
   evidence_handles:
-  - message:3af4c541-4fec-46c9-b377-8bf9e01eb0bc
-  - message:9ffeb739-7293-4266-970c-1ca4b67520d1
-  - assistant-msg-6d98d433-23be-1db9-bf71-eb70dbd40481
+  - message:assistant-msg-25bdf8cf-3b67-5f3e-9219-dd35acef4e87
+  - message:93befd63-58c1-4400-8221-c882c82b31b8
+  - message:1cb8b240-672b-48fb-a21a-6fdc88c224c7
+  - message:f66fa788-1ffc-419d-a464-35d4c30d01a9
+  - message:assistant-msg-01a26a32-3ec0-74d4-904e-313a2574c29f
+  - message:3ee7291e-9a4d-4046-aefa-9101cd882b63
+  - message:assistant-msg-b3deb6c5-b45a-59e7-87f8-f6b3fcd9c3ec
+  - message:assistant-msg-344dbe28-1703-2cb0-cd12-bc57f497825a
+  - message:448c9cef-42d3-4f5c-a96e-e9091cebfd7b
+  - message:assistant-msg-01a27570-29d4-7a5a-92a6-0b209f3d5b5e
+  - message:assistant-msg-e706b422-a342-15ae-6da7-51097d73f283
+  - message:assistant-msg-57556b0d-a1a5-df58-14b5-51d410b0e4b6
   measurement:
     proxy_metric_id: objective_success_rate
-    success_criterion: In the 30 day window, sampled files delivered for the user to open are PNG or JPEG in a Drive copy the user can reach, never a sandbox-only link or webp by default, and no delivery needs a second round trip to fix format or access. If no qualifying delivery occurs, the result is inconclusive rather than a pass.
+    success_criterion: In the 30 day window, sampled flows that park on a secure card or other user-only input offer a direct self-service route with the official page address in plain text in the first message requesting that input or immediately when it stalls or times out, no sign-in attempt is started or promised while a recorded saved-login identifier mismatch or other known blocker on that flow is unresolved, no sampled flow waits through repeated same-card attempts or user frustration about slowness before that route is offered, and sampled files delivered for the user to open remain PNG or JPEG in a Drive copy the user can reach with no second round trip to fix format or access. If no qualifying input flow or file delivery occurs, the result is inconclusive rather than a pass.
     window_days: 30
   needs_review: false
-  rationale: 'WHAT keeps failing: on 2026-11-25 the 256 stickman images were first delivered as a sandbox folder link the user could not access (message:3af4c541-4fec-46c9-b377-8bf9e01eb0bc, ''cant access the folders''), then as webp files the user could not use (message:9ffeb739-7293-4266-970c-1ca4b67520d1, ''why are those inmags in webpg and not png or jpeg''), each costing a round trip before a Drive zip and then a PNG zip reached the user. WHY this change addresses it: readable_action_delivery governs delivery but names no concrete file format or place, and the system file-hosting skill treats a chat or Library link as enough when only the user needs the file, so a new section defaulting files the user must open to PNG or JPEG in a Google Drive copy changes the first delivery instead of relying on recovery after the user reports a failure. Other signals were rejected: the 57 terminal tool failures carry no error detail or fixable mechanism, the repeated handoff suppressions are policy cadence with no user-facing failure, the watcher restarts are already covered by durable_background_work, and frame verification worked for clips 17 to 19.'
-  review_after: 2026-12-25T17:24:25.152888+00:00
-  reviewed_at: 2026-11-25T17:24:25.152888+00:00
-  run_id: sirun_a41c52076dca4b2b80c82254ec6d5f4e
+  rationale: 'WHAT keeps failing: on 2026-12-12 a password reset was parked on a secure card request (message:assistant-msg-25bdf8cf-3b67-5f3e-9219-dd35acef4e87) for about 26 minutes until the user asked what was wrong, why it was slow, and said it was taking too long (message:93befd63-58c1-4400-8221-c882c82b31b8, message:1cb8b240-672b-48fb-a21a-6fdc88c224c7, message:f66fa788-1ffc-419d-a464-35d4c30d01a9). Only then was the direct route offered, open the reset link yourself (message:assistant-msg-01a26a32-3ec0-74d4-904e-313a2574c29f), and the user finished about two minutes later (message:3ee7291e-9a4d-4046-aefa-9101cd882b63). A later saved-login card in the same flow also timed out (message:assistant-msg-b3deb6c5-b45a-59e7-87f8-f6b3fcd9c3ec, message:assistant-msg-344dbe28-1703-2cb0-cd12-bc57f497825a). WHY this change addresses it: readable_action_delivery already governs plain text delivery and recovery after a format fails to display, but it never tells the agent to offer the self-service route alongside the card or to switch to it on the first stall, and skill search found no other skill covering that mechanism. The update adds that parallel route and the immediate switch, without asking the user to paste secrets into chat. The measurement criterion keeps the prior PNG or JPEG Drive clause so the file delivery proxy already in its window is not dropped. Other window signals were not proposed: the Square daily post failures are already covered by durable_background_work inside its measurement window and the remaining blocker is the user''s approval to save third-party code, the memecoin clean-token skips await the user''s smart-wallet decision with rules he declined to loosen, the repeated handoff suppressions are policy cadence, and the terminal tool failures carry no error detail or fixable mechanism. Update 2026-12-15: on 2026-12-14 the user repeated a sign-in instruction (message:448c9cef-42d3-4f5c-a96e-e9091cebfd7b) for an account whose saved login was already recorded as filling the wrong username, the assistant promised sign-in anyway (message:assistant-msg-01a27570-29d4-7a5a-92a6-0b209f3d5b5e), the attempt reproduced the known mismatch without submitting, and the follow-up sent another secure card with no direct official page address in plain text (message:assistant-msg-e706b422-a342-15ae-6da7-51097d73f283, repeated in message:assistant-msg-57556b0d-a1a5-df58-14b5-51d410b0e4b6). The parallel-route rule already existed but nothing required checking the recorded blocker before retrying or putting the page address itself in the message, so those two checks are added. Other window signals were not proposed: the repeated watchdog restarts of the bot and watcher are the durable background work mechanism working as designed with no missed mint or user correction, the Square daily post failure carries no mechanism detail beyond the already recorded re-download blocker awaiting user approval, and the clean-token skip awaits the user gate decision already covered by the readiness audit skill.'
+  review_after: 2027-01-14T09:45:00+00:00
+  reviewed_at: 2026-12-15T09:45:00+00:00
+  run_id: sirun_8ec8fee1542d4b6480df3dcd2a6980e7

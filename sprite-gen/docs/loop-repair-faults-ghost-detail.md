@@ -1,0 +1,11 @@
+# Ghost cells and `video-loop` screen — detail
+
+> Detail for [loop-repair-faults-detail.md](loop-repair-faults-detail.md) (`ghost`). Open when changing ghost cell reporting or the `video-loop` cut screen. Definitions and thresholds are in the parent document.
+
+## Cells where a filmed ghost would have been delivered
+
+Each cell where a filmed ghost would have been delivered is in `ghost_at` (`at`, ghost `source` as a `cycle.source/` frame, its `ghost` reading, frame `taken` — the ghost itself where kept, with why: `kept` is `no-clean-frame` where neither source beside its time is clean, under any `--between`, and `between-rife` where `rife` kept it beside a clean one), with a `warnings` line ("source frame 5 is a filmed ghost (…), so source frame 6 beside it was taken there"). `cells_from` says the same per cell. A made frame given way at such a cell says which: other frame taken, "the nearer being a filmed ghost", or nearer kept, "the frames beside it being filmed ghosts too".
+
+## `video-loop` cut screen
+
+`video-loop` reads the same screen on the cut as filmed, for a walk or run (`ghost_screen` in its report), before its jump repair, and gives each named ghost way there (section 2) — a loop delivered as cut, one direction, never aligned, would show it otherwise: RIFE's frame between the two clean frames beside it, else the clean frame beside it, else ghost kept and named (`ghost_given_way`, `ghost_kept`, a `warning:` line each). The cut written is the alignment's `cycle.source/`, so a set aligned later reads a cut already given way; strip metadata says what was. Under `--repair off` the cut is as filmed, each ghost a `warning:` naming `cycle/frame-NNN.png`; alignment screens `cycle.source/` again and takes a clean frame beside it. The jump repair also rejects a ghost proposal. `video-loop-compare` keeps its versioned measure (`rife.smear`, [loop comparison](loop-comparison.md)) and does not read it; `video-loop-repair` reads it since `source-restoration-v5` ([the ghost guard](loop-comparison.md#the-ghost-guard)): a cell the cut gave a ghost way is never restored to it. Its `source-restoration-v4` evidence and receipts are refused, never read as v5, as v3's were by v4.
